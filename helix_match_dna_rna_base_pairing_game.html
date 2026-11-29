@@ -1,0 +1,2448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Helix Match — DNA &amp; RNA Base-Pairing Game</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & DEEP NAVY BIOTECH PALETTE
+       ========================================================================== */
+    :root {
+      --bg-navy: #070b14;
+      --bg-panel: rgba(13, 21, 38, 0.9);
+      --bg-card: #121c33;
+      --bg-elevated: #1a2847;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-glow: rgba(56, 189, 248, 0.45);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      /* Nucleotide Color Tokens */
+      --base-A: #10b981;
+      --base-A-bg: rgba(16, 185, 129, 0.16);
+      --base-T: #f43f5e;
+      --base-T-bg: rgba(244, 63, 94, 0.16);
+      --base-U: #f59e0b;
+      --base-U-bg: rgba(245, 158, 11, 0.16);
+      --base-G: #06b6d4;
+      --base-G-bg: rgba(6, 182, 212, 0.16);
+      --base-C: #8b5cf6;
+      --base-C-bg: rgba(139, 92, 246, 0.16);
+
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-gold: #fbbf24;
+      --accent-danger: #f43f5e;
+      --accent-violet: #a78bfa;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'Fira Code', 'JetBrains Mono', 'Courier New', monospace;
+
+      /* Fluid Sizing Tokens */
+      --tile-w: clamp(42px, 8.5vw, 62px);
+      --tile-h: clamp(46px, 9.2vw, 64px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      background-color: var(--bg-navy);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    canvas#bgHelixCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.5;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100dvh;
+      width: 100%;
+    }
+
+    /* ==========================================================================
+       2. TOP HEADER, AUTHOR BADGE & TELEMETRY HUD
+       ========================================================================== */
+    header {
+      background: rgba(7, 11, 20, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: calc(0.55rem + env(safe-area-inset-top)) clamp(0.75rem, 2.5vw, 1.4rem) 0.6rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.55rem;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      width: clamp(34px, 5vw, 42px);
+      height: clamp(34px, 5vw, 42px);
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(6, 182, 212, 0.25));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.22);
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: clamp(1rem, 2.4vw, 1.22rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #34d399, #38bdf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.15;
+    }
+
+    .brand-title span {
+      display: block;
+      font-size: clamp(0.6rem, 1.3vw, 0.68rem);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+    }
+
+    .author-header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(139, 92, 246, 0.22));
+      border: 1px solid rgba(167, 139, 250, 0.55);
+      color: #f8fafc;
+      font-size: clamp(0.62rem, 1.3vw, 0.72rem);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      box-shadow: 0 0 16px rgba(139, 92, 246, 0.25);
+    }
+
+    .author-header-badge .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.25rem 0.58rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: clamp(58px, 12vw, 72px);
+    }
+
+    .hud-pill .lbl {
+      font-size: 0.55rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+    }
+
+    .hud-pill .val {
+      font-family: var(--font-mono);
+      font-size: clamp(0.8rem, 1.8vw, 0.94rem);
+      font-weight: 800;
+    }
+
+    .val-lvl { color: #c084fc; }
+    .val-score { color: var(--accent-emerald); }
+    .val-streak { color: var(--accent-gold); }
+    .val-status { color: var(--accent-cyan); }
+
+    .header-actions {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    /* ==========================================================================
+       3. BUTTONS, MODE RIBBON & 12-LEVEL BAR
+       ========================================================================== */
+    button {
+      font-family: var(--font-sans);
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .btn {
+      min-height: 38px;
+      padding: 0.42rem 0.78rem;
+      border-radius: var(--radius-sm);
+      font-size: clamp(0.74rem, 1.5vw, 0.8rem);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #059669, #0284c7);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(6, 182, 212, 0.25);
+    }
+
+    .control-ribbon {
+      background: rgba(13, 21, 38, 0.86);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.5rem clamp(0.75rem, 2.5vw, 1.4rem);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.55rem;
+    }
+
+    .tab-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .mode-tab {
+      min-height: 36px;
+      padding: 0.38rem 0.78rem;
+      border-radius: 999px;
+      font-size: clamp(0.72rem, 1.5vw, 0.79rem);
+      font-weight: 700;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+    }
+
+    .mode-tab:hover {
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+    }
+
+    .mode-tab.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(56, 189, 248, 0.22));
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.55);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.2);
+    }
+
+    .strand-toggle {
+      display: flex;
+      background: var(--bg-navy);
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      max-width: 100%;
+    }
+
+    .strand-opt {
+      min-height: 32px;
+      padding: 0.28rem 0.68rem;
+      border-radius: 999px;
+      font-size: clamp(0.68rem, 1.4vw, 0.74rem);
+      font-weight: 700;
+      background: transparent;
+      color: var(--text-secondary);
+    }
+
+    .strand-opt.active {
+      background: var(--bg-elevated);
+      color: var(--accent-cyan);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    /* 12-Level Quick Strip */
+    .level-strip {
+      background: rgba(10, 16, 30, 0.82);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.42rem clamp(0.75rem, 2.5vw, 1.4rem);
+      display: flex;
+      align-items: center;
+      gap: 0.38rem;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: var(--bg-elevated) transparent;
+    }
+
+    .level-strip-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-right: 0.25rem;
+      white-space: nowrap;
+    }
+
+    .lvl-node {
+      min-width: 34px;
+      height: 32px;
+      padding: 0 0.5rem;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .lvl-node.completed {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+
+    .lvl-node.current {
+      background: linear-gradient(135deg, #059669, #0284c7);
+      border-color: #ffffff;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+      transform: scale(1.06);
+    }
+
+    /* ==========================================================================
+       4. MAIN ARENA & PAIRING RULES BANNER
+       ========================================================================== */
+    main {
+      flex: 1;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      padding: clamp(0.65rem, 2vw, 1.1rem);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.65rem, 1.8vw, 1rem);
+    }
+
+    .rules-banner {
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.65rem 0.9rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .pairing-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .rule-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.3rem 0.6rem;
+      font-family: var(--font-mono);
+      font-size: clamp(0.74rem, 1.5vw, 0.82rem);
+      font-weight: 800;
+    }
+
+    .h-bond-note {
+      font-size: clamp(0.72rem, 1.4vw, 0.77rem);
+      color: var(--text-secondary);
+      max-width: 520px;
+      line-height: 1.4;
+    }
+
+    .h-bond-note strong {
+      color: var(--accent-cyan);
+    }
+
+    /* ==========================================================================
+       5. DOUBLE HELIX LADDER ARENA (FLUID & EDGE-FADE SCROLLING)
+       ========================================================================== */
+    .helix-arena {
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: clamp(0.85rem, 2.2vw, 1.25rem) clamp(0.7rem, 2vw, 1.1rem);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      position: relative;
+    }
+
+    .arena-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.55rem;
+    }
+
+    .arena-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      min-width: 0;
+    }
+
+    .arena-header h2 {
+      font-size: clamp(0.95rem, 2.2vw, 1.12rem);
+      font-weight: 800;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .motif-badge {
+      font-size: 0.65rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.16rem 0.52rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent-cyan);
+    }
+
+    .arena-subtitle {
+      font-size: clamp(0.74rem, 1.5vw, 0.82rem);
+      color: var(--text-secondary);
+    }
+
+    .progress-text {
+      font-family: var(--font-mono);
+      font-size: clamp(0.74rem, 1.5vw, 0.82rem);
+      color: var(--accent-emerald);
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 0.28rem 0.65rem;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    /* Scroll wrapper with subtle edge fade indicators */
+    .ladder-shell {
+      position: relative;
+      width: 100%;
+      border-radius: var(--radius-md);
+      background: rgba(5, 9, 18, 0.84);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .ladder-shell::before,
+    .ladder-shell::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 18px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .ladder-shell::before {
+      left: 0;
+      background: linear-gradient(90deg, rgba(5, 9, 18, 0.92), transparent);
+    }
+
+    .ladder-shell::after {
+      right: 0;
+      background: linear-gradient(270deg, rgba(5, 9, 18, 0.92), transparent);
+    }
+
+    .ladder-viewport {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: clamp(0.75rem, 2vw, 1rem) 0.85rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--bg-elevated) transparent;
+      display: flex;
+      justify-content: flex-start;
+    }
+
+    .ladder-track {
+      display: flex;
+      align-items: center;
+      gap: clamp(0.35rem, 1vw, 0.55rem);
+      margin: 0 auto;
+      min-width: max-content;
+      padding: 0.2rem 0.35rem;
+    }
+
+    .strand-end-labels {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: calc(var(--tile-h) * 2 + 54px);
+      font-family: var(--font-mono);
+      font-size: clamp(0.64rem, 1.3vw, 0.74rem);
+      font-weight: 800;
+      color: var(--text-secondary);
+      padding-right: 0.35rem;
+      text-align: right;
+    }
+
+    .base-pair-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .backbone-top, .backbone-bottom {
+      width: 100%;
+      height: 5px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), rgba(56, 189, 248, 0.55), rgba(56, 189, 248, 0.25));
+      border-radius: 3px;
+    }
+
+    .backbone-top { margin-bottom: 5px; }
+    .backbone-bottom { margin-top: 5px; }
+
+    /* Fluid Nucleotide Tiles */
+    .nuc-box {
+      width: var(--tile-w);
+      height: var(--tile-h);
+      border-radius: 11px;
+      font-family: var(--font-mono);
+      font-size: clamp(1.1rem, 2.6vw, 1.42rem);
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      position: relative;
+    }
+
+    .nuc-box small {
+      font-size: clamp(0.48rem, 1vw, 0.55rem);
+      font-weight: 700;
+      opacity: 0.84;
+      letter-spacing: 0.03em;
+      margin-top: 1px;
+    }
+
+    .nuc-box.base-A { background: var(--base-A-bg); border-color: var(--base-A); color: #6ee7b7; }
+    .nuc-box.base-T { background: var(--base-T-bg); border-color: var(--base-T); color: #fda4af; }
+    .nuc-box.base-U { background: var(--base-U-bg); border-color: var(--base-U); color: #fcd34d; }
+    .nuc-box.base-G { background: var(--base-G-bg); border-color: var(--base-G); color: #67e8f9; }
+    .nuc-box.base-C { background: var(--base-C-bg); border-color: var(--base-C); color: #c4b5fd; }
+
+    /* Hydrogen Bond Rung Connector */
+    .hbond-rung {
+      height: clamp(32px, 6vw, 44px);
+      width: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      position: relative;
+    }
+
+    .hbond-line {
+      width: 2.5px;
+      height: clamp(22px, 4.5vw, 32px);
+      border-left: 2.5px dashed rgba(148, 163, 184, 0.24);
+      transition: all 0.25s ease;
+    }
+
+    .hbond-rung.bonded .hbond-line {
+      border-left-style: dashed;
+      border-color: var(--accent-emerald);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
+      animation: bondFlash 0.35s ease;
+    }
+
+    .hbond-rung.bonded.triple .hbond-line {
+      border-left-style: solid;
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.85);
+    }
+
+    .hbond-tag {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 0.54rem;
+      font-weight: 800;
+      background: var(--bg-navy);
+      padding: 1px 4px;
+      border-radius: 4px;
+      color: var(--text-secondary);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .hbond-rung.bonded .hbond-tag {
+      opacity: 1;
+      color: #f8fafc;
+    }
+
+    .slot-box {
+      cursor: pointer;
+    }
+
+    .slot-box.empty-slot {
+      border-style: dashed;
+      border-color: rgba(148, 163, 184, 0.4);
+      color: var(--text-secondary);
+    }
+
+    .slot-box.empty-slot:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-2px);
+    }
+
+    .slot-box.active-slot {
+      border-style: solid;
+      border-color: #ffffff;
+      background: rgba(56, 189, 248, 0.18);
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.85);
+      transform: scale(1.07);
+      animation: pulseSlot 1.25s infinite;
+    }
+
+    .slot-box.snap-in {
+      animation: snapPop 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    .slot-box.shake-err {
+      animation: shakeHorizontal 0.35s ease;
+      border-color: var(--accent-danger) !important;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.85) !important;
+    }
+
+    @keyframes pulseSlot {
+      0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.55); }
+      50% { box-shadow: 0 0 24px rgba(56, 189, 248, 0.95); }
+    }
+
+    @keyframes snapPop {
+      0% { transform: scale(0.72); }
+      70% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes bondFlash {
+      0% { transform: scaleY(0.3); opacity: 0.3; }
+      100% { transform: scaleY(1); opacity: 1; }
+    }
+
+    @keyframes shakeHorizontal {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .feedback-bar {
+      min-height: 40px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 0.5rem 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: clamp(0.76rem, 1.6vw, 0.85rem);
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .feedback-bar.success {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+
+    .feedback-bar.error {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fda4af;
+    }
+
+    /* ==========================================================================
+       6. TOUCH-FRIENDLY TACTILE NUCLEOTIDE CONTROLLER PAD
+       ========================================================================== */
+    .controller-deck {
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: clamp(0.75rem, 2vw, 1.1rem);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .pad-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(0.5rem, 1.5vw, 0.75rem);
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .pad-grid.rna-mode {
+      grid-template-columns: repeat(5, 1fr);
+      max-width: 780px;
+    }
+
+    @media (max-width: 580px) {
+      .pad-grid, .pad-grid.rna-mode {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .pad-grid.rna-mode .nuc-btn:last-child {
+        grid-column: span 2;
+      }
+    }
+
+    .nuc-btn {
+      min-height: 58px;
+      padding: clamp(0.6rem, 1.6vw, 0.85rem) 0.45rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 2px solid;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.14rem;
+      position: relative;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .nuc-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.16);
+    }
+
+    .nuc-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .nuc-btn:disabled {
+      opacity: 0.34;
+      cursor: not-allowed;
+    }
+
+    .nuc-btn .big-letter {
+      font-family: var(--font-mono);
+      font-size: clamp(1.45rem, 3.4vw, 1.85rem);
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .nuc-btn .base-name {
+      font-size: clamp(0.7rem, 1.5vw, 0.76rem);
+      font-weight: 700;
+      opacity: 0.94;
+    }
+
+    .nuc-btn .pair-hint {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      opacity: 0.78;
+    }
+
+    .nuc-btn .kbd-key {
+      position: absolute;
+      top: 5px;
+      right: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-secondary);
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .nuc-btn .kbd-key,
+      .keyboard-tip {
+        display: none;
+      }
+    }
+
+    .nuc-btn.btn-A { border-color: var(--base-A); color: #6ee7b7; background: var(--base-A-bg); }
+    .nuc-btn.btn-T { border-color: var(--base-T); color: #fda4af; background: var(--base-T-bg); }
+    .nuc-btn.btn-U { border-color: var(--base-U); color: #fcd34d; background: var(--base-U-bg); }
+    .nuc-btn.btn-G { border-color: var(--base-G); color: #67e8f9; background: var(--base-G-bg); }
+    .nuc-btn.btn-C { border-color: var(--base-C); color: #c4b5fd; background: var(--base-C-bg); }
+
+    .keyboard-tip {
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .keyboard-tip kbd {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       7. SIGNATURE AUTHOR FOOTER (WITH SAFE-AREA BOTTOM INSET)
+       ========================================================================== */
+    footer.author-footer {
+      margin-top: auto;
+      background: rgba(7, 11, 20, 0.94);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-subtle);
+      padding: 0.65rem clamp(0.75rem, 2.5vw, 1.4rem) calc(0.65rem + env(safe-area-inset-bottom));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.55rem;
+      font-size: clamp(0.68rem, 1.4vw, 0.76rem);
+      color: var(--text-secondary);
+    }
+
+    .footer-credit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(6, 182, 212, 0.16), rgba(139, 92, 246, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #f8fafc;
+    }
+
+    .footer-credit-pill strong {
+      background: linear-gradient(90deg, #34d399, #38bdf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* ==========================================================================
+       8. MODALS (LEVEL COMPLETION CELEBRATION & 12-LEVEL SELECTOR)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 18, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0.85rem;
+      z-index: 50;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: var(--radius-lg);
+      max-width: 520px;
+      width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
+      padding: clamp(1.1rem, 3vw, 1.65rem);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      animation: snapPop 0.28s ease;
+    }
+
+    .modal-box.wide-modal {
+      max-width: 780px;
+      text-align: left;
+    }
+
+    .modal-box h2 {
+      font-size: clamp(1.15rem, 2.8vw, 1.38rem);
+      font-weight: 800;
+      background: linear-gradient(90deg, #34d399, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+    }
+
+    .m-stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.35rem;
+      text-align: center;
+    }
+
+    .m-stat .v {
+      font-family: var(--font-mono);
+      font-size: clamp(0.95rem, 2.4vw, 1.18rem);
+      font-weight: 800;
+      color: var(--accent-emerald);
+    }
+
+    .m-stat .l {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .trivia-box {
+      background: rgba(16, 185, 129, 0.09);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem;
+      font-size: clamp(0.78rem, 1.6vw, 0.84rem);
+      color: #d1fae5;
+      text-align: left;
+      line-height: 1.45;
+    }
+
+    .level-grid-modal {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 0.55rem;
+      max-height: 58dvh;
+      overflow-y: auto;
+      padding-right: 0.2rem;
+    }
+
+    .level-card-btn {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.72rem;
+      text-align: left;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .level-card-btn:hover {
+      border-color: var(--accent-cyan);
+      background: var(--bg-elevated);
+      transform: translateY(-2px);
+    }
+
+    .level-card-btn.done {
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+
+    .level-card-btn.active-lvl {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.28);
+    }
+
+    .lc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+    }
+
+    .lc-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .lc-meta {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       9. MOBILE & LANDSCAPE-ORIENTATION FINE-TUNING
+       ========================================================================== */
+    @media (max-width: 480px) {
+      header {
+        justify-content: center;
+      }
+      .brand {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .brand-title span {
+        display: none;
+      }
+      .hud-group {
+        flex: 1;
+        justify-content: space-between;
+      }
+      .hud-pill {
+        flex: 1;
+        min-width: 0;
+        padding: 0.22rem 0.35rem;
+      }
+      .rules-banner .h-bond-note {
+        display: none;
+      }
+      .modal-actions-row {
+        flex-direction: column;
+      }
+    }
+
+    /* Compact Landscape Phone Optimization */
+    @media (max-height: 520px) and (orientation: landscape) {
+      header {
+        padding-top: 0.35rem;
+        padding-bottom: 0.35rem;
+      }
+      .rules-banner,
+      .level-strip,
+      .arena-subtitle,
+      .keyboard-tip {
+        display: none !important;
+      }
+      main {
+        padding: 0.45rem 0.75rem;
+        gap: 0.45rem;
+      }
+      .helix-arena {
+        padding: 0.55rem 0.75rem;
+        gap: 0.45rem;
+      }
+      .ladder-viewport {
+        padding: 0.45rem 0.6rem;
+      }
+      .nuc-box {
+        width: 42px;
+        height: 40px;
+        font-size: 1.05rem;
+      }
+      .hbond-rung {
+        height: 24px;
+      }
+      .hbond-line {
+        height: 18px;
+      }
+      .strand-end-labels {
+        height: 112px;
+      }
+      .controller-deck {
+        padding: 0.45rem 0.75rem;
+      }
+      .pad-grid, .pad-grid.rna-mode {
+        grid-template-columns: repeat(5, 1fr);
+      }
+      .nuc-btn {
+        min-height: 44px;
+        padding: 0.35rem 0.25rem;
+        flex-direction: row;
+        gap: 0.4rem;
+      }
+      .nuc-btn .pair-hint,
+      .nuc-btn .kbd-key {
+        display: none;
+      }
+      footer.author-footer {
+        padding: 0.35rem 0.75rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bgHelixCanvas"></canvas>
+
+  <div class="app-shell">
+    <!-- ======================================================================
+         HEADER, AUTHOR BADGE & TELEMETRY HUD
+         ====================================================================== -->
+    <header>
+      <div class="brand">
+        <div style="display:flex; align-items:center; gap:0.55rem;">
+          <div class="brand-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 15c6.667-6 13.333 0 20-6"/>
+              <path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/>
+              <path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/>
+              <path d="m17 6-2.5-2.5"/>
+              <path d="m14 8-1-1"/>
+              <path d="m7 18 2.5 2.5"/>
+              <path d="m6.5 12.5 1 1"/>
+              <path d="m16.5 10.5 1 1"/>
+            </svg>
+          </div>
+          <div class="brand-title">
+            <h1>Helix Match</h1>
+            <span>DNA &amp; RNA Base-Pairing Game</span>
+          </div>
+        </div>
+        <div class="author-header-badge" title="Created by Menna Waleed">
+          <span class="pulse-dot"></span>
+          <span>MADE BY AUTHOR MENNA WALEED</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="lbl">Level</span>
+          <span class="val val-lvl" id="hudLevel">1 / 12</span>
+        </div>
+        <div class="hud-pill">
+          <span class="lbl">Score</span>
+          <span class="val val-score" id="hudScore">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="lbl">Combo</span>
+          <span class="val val-streak" id="hudCombo">1x</span>
+        </div>
+        <div class="hud-pill">
+          <span class="lbl" id="hudDynamicLabel">Cleared</span>
+          <span class="val val-status" id="hudDynamicVal">0 / 12</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-primary" id="btnOpenLevels">🧬 Levels (12)</button>
+        <button class="btn" id="btnSound" title="Toggle Sound Effects">🔊</button>
+        <button class="btn" id="btnRestart" title="Restart Current Level or Mode">↻</button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         MODE & STRAND TYPE RIBBON
+         ====================================================================== -->
+    <div class="control-ribbon">
+      <div class="tab-group" role="tablist" aria-label="Game Modes">
+        <button class="mode-tab active" data-mode="campaign">1. 12-Level Campaign</button>
+        <button class="mode-tab" data-mode="speed">2. Speed Rush (60s)</button>
+        <button class="mode-tab" data-mode="survival">3. 3-Lives Repair</button>
+      </div>
+
+      <div class="strand-toggle" id="quickModeStrandToggle" role="group" aria-label="Quick Mode Strand Chemistry" style="display:none;">
+        <button class="strand-opt active" id="optDna">DNA (A↔T, G↔C)</button>
+        <button class="strand-opt" id="optRna">mRNA (A→U, T→A, G↔C)</button>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         12-LEVEL CAMPAIGN QUICK NAVIGATION BAR
+         ====================================================================== -->
+    <div class="level-strip" id="levelStripBar">
+      <span class="level-strip-label">Stages:</span>
+      <div id="levelNodesContainer" style="display:flex; gap:0.38rem;"></div>
+    </div>
+
+    <!-- ======================================================================
+         MAIN GAMEPLAY WORKSPACE
+         ====================================================================== -->
+    <main>
+      <section class="rules-banner">
+        <div class="pairing-pills" id="rulesPills"></div>
+        <div class="h-bond-note" id="rulesNote">
+          <strong>Hydrogen Bonds:</strong> <strong>2 dashed H-bonds</strong> connect A=T / A=U pairs, while <strong>3 triple solid H-bonds</strong> stabilize G≡C pairs.
+        </div>
+      </section>
+
+      <section class="helix-arena">
+        <div class="arena-header">
+          <div class="arena-title-wrap">
+            <h2>
+              <span id="arenaTitle">Level 1: Short Primer</span>
+              <span class="motif-badge" id="arenaMotifBadge">DNA Replication</span>
+            </h2>
+            <p class="arena-subtitle" id="arenaSubtitle">Tutorial pace — pair the missing complementary bases along the 5' strand.</p>
+          </div>
+          <span class="progress-text" id="chainProgressText">0 / 4 Blanks Paired</span>
+        </div>
+
+        <div class="ladder-shell">
+          <div class="ladder-viewport" id="ladderViewport">
+            <div class="ladder-track" id="ladderTrack"></div>
+          </div>
+        </div>
+
+        <div class="feedback-bar" id="feedbackBar">
+          Tap the matching complementary base below to bond the glowing slot!
+        </div>
+      </section>
+
+      <section class="controller-deck">
+        <div class="pad-grid" id="nucleotidePad"></div>
+        <div class="keyboard-tip" id="keyboardTip">
+          Keyboard Shortcuts: Press <kbd>A</kbd> <kbd>T</kbd> <kbd>G</kbd> <kbd>C</kbd> <kbd>U</kbd> to place base • <kbd>←</kbd> <kbd>→</kbd> to switch blank slots
+        </div>
+      </section>
+    </main>
+
+    <!-- ======================================================================
+         PROMINENT AUTHOR SIGNATURE FOOTER
+         ====================================================================== -->
+    <footer class="author-footer">
+      <div class="footer-credit-pill">
+        <span>🧬</span>
+        <span>MADE BY AUTHOR <strong>MENNA WALEED</strong></span>
+      </div>
+      <div>
+        Helix Match — Interactive Molecular Genetics &amp; Base-Pairing Lab
+      </div>
+    </footer>
+  </div>
+
+  <!-- ========================================================================
+       LEVEL COMPLETION CELEBRATION / SESSION END MODAL
+       ======================================================================== -->
+  <div class="modal-overlay" id="endModal">
+    <div class="modal-box">
+      <h2 id="modalHeading">Level Complete!</h2>
+      <p id="modalSubtext" style="font-size:0.86rem; color:var(--text-secondary);"></p>
+      <div class="modal-stats">
+        <div class="m-stat">
+          <div class="v" id="modalStat1Val">100%</div>
+          <div class="l" id="modalStat1Lbl">Accuracy</div>
+        </div>
+        <div class="m-stat">
+          <div class="v" id="modalStat2Val">12s</div>
+          <div class="l" id="modalStat2Lbl">Time Taken</div>
+        </div>
+        <div class="m-stat">
+          <div class="v" id="modalStat3Val">+150</div>
+          <div class="l" id="modalStat3Lbl">Streak Bonus</div>
+        </div>
+      </div>
+      <div class="trivia-box" id="modalTriviaBox" style="display:none;"></div>
+      <div class="modal-actions-row" style="display:flex; gap:0.6rem; justify-content:center;">
+        <button class="btn" id="btnModalLevels">All 12 Levels</button>
+        <button class="btn btn-primary" id="btnPlayAgain" style="flex:1; padding:0.72rem;">Next Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       12-LEVEL SELECTOR MODAL
+       ======================================================================== -->
+  <div class="modal-overlay" id="levelModal">
+    <div class="modal-box wide-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+        <h2>Select Campaign Level (1–12)</h2>
+        <button class="btn" id="btnCloseLevels">✕ Close</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--text-secondary);">
+        Jump directly to any stage or progress sequentially through DNA Replication, mRNA Transcription, Dual-Strand Repair, and Reverse Transcription.
+      </p>
+      <div class="level-grid-modal" id="levelGridModal"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. MOLECULAR PAIRING RULES & 12-LEVEL CAMPAIGN DEFINITIONS
+       ========================================================================== */
+    const BASE_INFO = {
+      A: { name: 'Adenine',  dnaPair: 'T', rnaPair: 'U', revPair: 'T' },
+      T: { name: 'Thymine',  dnaPair: 'A', rnaPair: 'A', revPair: 'A' },
+      G: { name: 'Guanine',  dnaPair: 'C', rnaPair: 'C', revPair: 'C' },
+      C: { name: 'Cytosine', dnaPair: 'G', rnaPair: 'G', revPair: 'G' },
+      U: { name: 'Uracil',   dnaPair: 'A', rnaPair: 'A', revPair: 'A' }
+    };
+
+    const DNA_BASES = ['A', 'T', 'G', 'C'];
+
+    const CAMPAIGN_LEVELS = [
+      {
+        num: 1,
+        title: 'Level 1: Short Primer',
+        chemistry: 'dna',
+        topLabel: "3' DNA",
+        botLabel: "5' DNA",
+        length: 6,
+        blanks: 4,
+        dualStrand: false,
+        timeLimit: 0,
+        subtitle: 'Tutorial pace — pair the 4 missing complementary DNA bases (A↔T, G↔C).',
+        generateSeq: () => ['A', 'T', 'G', 'C', 'A', 'G'],
+        trivia: 'DNA polymerase requires a short primer with a free 3\'-OH group before it can begin adding complementary nucleotides.'
+      },
+      {
+        num: 2,
+        title: 'Level 2: Leading Strand Extension',
+        chemistry: 'dna',
+        topLabel: "3' DNA",
+        botLabel: "5' DNA",
+        length: 8,
+        blanks: 6,
+        dualStrand: false,
+        timeLimit: 0,
+        subtitle: 'Synthesize 6 missing bases continuously along the leading replication fork.',
+        generateSeq: () => randomSeq(DNA_BASES, 8),
+        trivia: 'The leading strand is synthesized continuously in the 5\'→3\' direction directly toward the unwinding replication fork.'
+      },
+      {
+        num: 3,
+        title: 'Level 3: TATA Box Promoter',
+        chemistry: 'dna',
+        topLabel: "3' DNA",
+        botLabel: "5' DNA",
+        length: 9,
+        blanks: 7,
+        dualStrand: false,
+        timeLimit: 0,
+        subtitle: 'AT-rich core promoter sequence — notice how A=T pairs use 2 hydrogen bonds.',
+        generateSeq: () => ['G', 'T', 'A', 'T', 'A', 'A', 'A', 'T', 'C'],
+        trivia: 'The eukaryotic TATA box (5\'-TATAAA-3\') is rich in A=T pairs because their 2 hydrogen bonds melt apart easily for transcription initiation!'
+      },
+      {
+        num: 4,
+        title: 'Level 4: GC-Clamp Stabilizer',
+        chemistry: 'dna',
+        topLabel: "3' DNA",
+        botLabel: "5' DNA",
+        length: 10,
+        blanks: 8,
+        dualStrand: false,
+        timeLimit: 0,
+        subtitle: 'GC-rich motif — build strong 3-hydrogen-bond G≡C rungs to anchor the helix.',
+        generateSeq: () => ['G', 'C', 'G', 'G', 'C', 'C', 'G', 'C', 'A', 'G'],
+        trivia: 'Each G≡C pair is stabilized by 3 hydrogen bonds (vs. 2 in A=T), giving GC-rich regions a significantly higher melting temperature.'
+      },
+      {
+        num: 5,
+        title: 'Level 5: mRNA Transcription Intro',
+        chemistry: 'rna',
+        topLabel: "3' DNA",
+        botLabel: "5' mRNA",
+        length: 8,
+        blanks: 6,
+        dualStrand: false,
+        timeLimit: 0,
+        subtitle: 'RNA Polymerase mode! DNA Adenine (A) pairs with RNA Uracil (U) instead of Thymine.',
+        generateSeq: () => ['T', 'A', 'C', 'A', 'G', 'A', 'T', 'C'],
+        trivia: 'During transcription, RNA uses Uracil (U) instead of Thymine (T). Uracil lacks Thymine\'s methyl group, making RNA faster and cheaper to synthesize.'
+      },
+      {
+        num: 6,
+        title: 'Level 6: Start Codon & ORF',
+        chemistry: 'rna',
+        topLabel: "3' DNA",
+        botLabel: "5' mRNA",
+        length: 9,
+        blanks: 8,
+        dualStrand: false,
+        timeLimit: 0,
+        subtitle: 'Transcribe 3\'-TAC-5\' into the universal 5\'-AUG-3\' Start Codon and downstream ORF!',
+        generateSeq: () => ['T', 'A', 'C', 'G', 'A', 'A', 'T', 'G', 'G'],
+        trivia: '3\'-TAC-5\' on the DNA template transcribes into 5\'-AUG-3\' on mRNA, signaling the ribosome to initiate translation with Methionine.'
+      },
+      {
+        num: 7,
+        title: 'Level 7: Okazaki Fragment',
+        chemistry: 'dna',
+        topLabel: "3' DNA",
+        botLabel: "5' DNA",
+        length: 12,
+        blanks: 10,
+        dualStrand: false,
+        timeLimit: 0,
+        subtitle: 'Complete a 12-base lagging-strand Okazaki fragment before DNA ligase seals the nick.',
+        generateSeq: () => randomSeq(DNA_BASES, 12),
+        trivia: 'On the lagging strand, DNA is synthesized discontinuously in short Okazaki fragments (100–200 nt in eukaryotes) that are later joined by DNA Ligase.'
+      },
+      {
+        num: 8,
+        title: 'Level 8: Palindromic Restriction Site',
+        chemistry: 'dna',
+        topLabel: "3' DNA",
+        botLabel: "5' DNA",
+        length: 12,
+        blanks: 10,
+        dualStrand: false,
+        timeLimit: 0,
+        subtitle: 'Features EcoRI (GAATTC) & HindIII (AAGCTT) palindromic recognition motifs!',
+        generateSeq: () => ['G', 'A', 'A', 'T', 'T', 'C', 'A', 'A', 'G', 'C', 'T', 'T'],
+        trivia: 'EcoRI recognizes 5\'-GAATTC-3\', whose complement is 3\'-CTTAAG-5\'—reading identically 5\'→3\' on both strands (a molecular palindrome)!'
+      },
+      {
+        num: 9,
+        title: 'Level 9: Dual-Strand Gap Repair',
+        chemistry: 'dna',
+        topLabel: "3' DNA",
+        botLabel: "5' DNA",
+        length: 12,
+        blanks: 9,
+        dualStrand: true,
+        timeLimit: 0,
+        subtitle: 'Nucleotide Excision Repair! Missing slots alternate on BOTH top (3\') and bottom (5\') strands.',
+        generateSeq: () => randomSeq(DNA_BASES, 12),
+        trivia: 'Cells constantly repair single-strand nicks on either strand by using the intact opposite strand as a high-fidelity complementary template.'
+      },
+      {
+        num: 10,
+        title: 'Level 10: Telomere Repeat Rush',
+        chemistry: 'dna',
+        topLabel: "3' DNA",
+        botLabel: "5' DNA",
+        length: 14,
+        blanks: 12,
+        dualStrand: false,
+        timeLimit: 45,
+        subtitle: '45-Second Timed Rush! Complete the vertebrate TTAGGG telomere protective cap repeats.',
+        generateSeq: () => ['T', 'T', 'A', 'G', 'G', 'G', 'T', 'T', 'A', 'G', 'G', 'G', 'T', 'T'],
+        trivia: 'Human chromosomes end with thousands of 5\'-TTAGGG-3\' telomere repeats that protect coding genes from erosion during cell division.'
+      },
+      {
+        num: 11,
+        title: 'Level 11: Reverse Transcription',
+        chemistry: 'rev',
+        topLabel: "5' RNA",
+        botLabel: "3' cDNA",
+        length: 12,
+        blanks: 10,
+        dualStrand: false,
+        timeLimit: 0,
+        subtitle: 'Reverse Transcriptase mode! Pair an RNA template (containing U) into complementary cDNA (using T, A, C, G).',
+        generateSeq: () => ['A', 'U', 'G', 'C', 'U', 'A', 'G', 'U', 'U', 'C', 'A', 'G'],
+        trivia: 'Reverse transcriptase synthesizes complementary DNA (cDNA) from an RNA template—pairing RNA Uracil (U) with DNA Adenine (A) and RNA A with DNA T!'
+      },
+      {
+        num: 12,
+        title: 'Level 12: Master Genome Sequence',
+        chemistry: 'dna',
+        topLabel: "3' DNA",
+        botLabel: "5' DNA",
+        length: 16,
+        blanks: 13,
+        dualStrand: true,
+        timeLimit: 50,
+        subtitle: 'Final Mastery! 16-base dual-strand genome repair against a 50-second clock.',
+        generateSeq: () => randomSeq(DNA_BASES, 16),
+        trivia: 'The human haploid genome spans ~3.1 billion base pairs, replicated with an astonishing error rate of less than 1 mistake per 10 billion bases!'
+      }
+    ];
+
+    function randomSeq(alphabet, len) {
+      const arr = [];
+      for (let i = 0; i < len; i++) {
+        arr.push(alphabet[Math.floor(Math.random() * alphabet.length)]);
+      }
+      return arr;
+    }
+
+    function getComplementForChem(base, chemistry) {
+      if (chemistry === 'dna') return BASE_INFO[base].dnaPair;
+      if (chemistry === 'rna') return BASE_INFO[base].rnaPair;
+      return BASE_INFO[base].revPair;
+    }
+
+    function getHydrogenBondCount(base1, base2) {
+      const pair = base1 + base2;
+      if (pair === 'GC' || pair === 'CG') return 3;
+      return 2;
+    }
+
+    /* ==========================================================================
+       2. WEB AUDIO SYNTHESIZER
+       ========================================================================== */
+    class HelixAudio {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      playPluck(step = 0) {
+        if (!this.enabled) return;
+        try {
+          this.ensureContext();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(scale[step % scale.length], now);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        } catch (e) {}
+      }
+      playChord() {
+        if (!this.enabled) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          setTimeout(() => {
+            try {
+              this.ensureContext();
+              if (!this.ctx) return;
+              const now = this.ctx.currentTime;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now);
+              gain.gain.setValueAtTime(0.11, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.36);
+            } catch (e) {}
+          }, idx * 55);
+        });
+      }
+      playThud() {
+        if (!this.enabled) return;
+        try {
+          this.ensureContext();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.24);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        } catch (e) {}
+      }
+    }
+    const sfx = new HelixAudio();
+
+    /* ==========================================================================
+       3. GAME STATE & CHAIN GENERATOR
+       ========================================================================== */
+    const state = {
+      mode: 'campaign',
+      quickStrandMode: 'dna',
+      activeChemistry: 'dna',
+      currentLevelNum: 1,
+      completedLevels: new Set(),
+      score: 0,
+      streak: 0,
+      chainsCompleted: 0,
+      totalAttempts: 0,
+      correctAttempts: 0,
+      levelAttempts: 0,
+      levelCorrect: 0,
+      levelStartTime: 0,
+      timeLeft: 0,
+      lives: 3,
+      timerId: null,
+      locked: false,
+      chain: [],
+      activeIndex: 0
+    };
+
+    function getComboMultiplier() {
+      if (state.streak >= 16) return 5;
+      if (state.streak >= 11) return 4;
+      if (state.streak >= 6) return 3;
+      if (state.streak >= 3) return 2;
+      return 1;
+    }
+
+    function pickMissingIndices(length, blankCount) {
+      const indices = Array.from({ length }, (_, i) => i);
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indices[i], indices[j]] = [indices[j], indices[i]];
+      }
+      return new Set(indices.slice(0, Math.min(blankCount, length)));
+    }
+
+    function buildChainForCurrentState() {
+      let topSeq = [];
+      let blankCount = 4;
+      let dualStrand = false;
+      let chem = 'dna';
+
+      if (state.mode === 'campaign') {
+        const cfg = CAMPAIGN_LEVELS[state.currentLevelNum - 1];
+        chem = cfg.chemistry;
+        topSeq = cfg.generateSeq();
+        blankCount = cfg.blanks;
+        dualStrand = cfg.dualStrand;
+      } else if (state.mode === 'speed') {
+        chem = state.quickStrandMode;
+        const len = Math.min(6 + Math.floor(state.chainsCompleted / 2), 12);
+        topSeq = randomSeq(DNA_BASES, len);
+        blankCount = len;
+        dualStrand = false;
+      } else {
+        chem = state.quickStrandMode;
+        const len = Math.min(7 + Math.floor(state.chainsCompleted / 2), 14);
+        topSeq = randomSeq(DNA_BASES, len);
+        blankCount = Math.max(4, Math.floor(len * 0.72));
+        dualStrand = state.chainsCompleted >= 2;
+      }
+
+      state.activeChemistry = chem;
+      const missingSet = pickMissingIndices(topSeq.length, blankCount);
+      let flipToggle = false;
+
+      const items = topSeq.map((tBase, idx) => {
+        const bBase = getComplementForChem(tBase, chem);
+        if (!missingSet.has(idx)) {
+          return { topBase: tBase, botBase: bBase, missingSide: 'none', answer: null };
+        }
+        let side = 'bot';
+        if (dualStrand) {
+          side = flipToggle ? 'top' : 'bot';
+          flipToggle = !flipToggle;
+        }
+        return {
+          topBase: side === 'top' ? null : tBase,
+          botBase: side === 'bot' ? null : bBase,
+          missingSide: side,
+          answer: side === 'top' ? tBase : bBase
+        };
+      });
+
+      state.chain = items;
+      state.activeIndex = items.findIndex(item => item.missingSide !== 'none');
+      state.locked = false;
+    }
+
+    /* ==========================================================================
+       4. RENDERING: LEVEL STRIP, RULES BANNER, LADDER & NUCLEOTIDE PAD
+       ========================================================================== */
+    function renderLevelStrip() {
+      const strip = document.getElementById('levelStripBar');
+      const container = document.getElementById('levelNodesContainer');
+      strip.style.display = state.mode === 'campaign' ? 'flex' : 'none';
+      if (state.mode !== 'campaign') return;
+
+      container.innerHTML = '';
+      CAMPAIGN_LEVELS.forEach(lvl => {
+        const btn = document.createElement('button');
+        const isDone = state.completedLevels.has(lvl.num);
+        const isCur = state.currentLevelNum === lvl.num;
+        btn.className = `lvl-node ${isDone ? 'completed' : ''} ${isCur ? 'current' : ''}`;
+        btn.textContent = isDone && !isCur ? `${lvl.num}✓` : `${lvl.num}`;
+        btn.title = lvl.title;
+        btn.addEventListener('click', () => loadCampaignLevel(lvl.num));
+        container.appendChild(btn);
+      });
+
+      const curNode = container.querySelector('.current');
+      if (curNode) {
+        curNode.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }
+    }
+
+    function renderRulesBanner() {
+      const container = document.getElementById('rulesPills');
+      const chem = state.activeChemistry;
+
+      if (chem === 'dna') {
+        container.innerHTML = `
+          <div class="rule-chip"><span style="color:var(--base-A)">A</span> ↔ <span style="color:var(--base-T)">T</span> <small style="color:var(--text-secondary)">(2 H-bonds)</small></div>
+          <div class="rule-chip"><span style="color:var(--base-G)">G</span> ≡ <span style="color:var(--base-C)">C</span> <small style="color:var(--text-secondary)">(3 H-bonds)</small></div>
+        `;
+      } else if (chem === 'rna') {
+        container.innerHTML = `
+          <div class="rule-chip"><span style="color:var(--base-A)">DNA A</span> → <span style="color:var(--base-U)">RNA U</span> <small style="color:var(--text-secondary)">(2 H-bonds)</small></div>
+          <div class="rule-chip"><span style="color:var(--base-T)">DNA T</span> → <span style="color:var(--base-A)">RNA A</span> <small style="color:var(--text-secondary)">(2 H-bonds)</small></div>
+          <div class="rule-chip"><span style="color:var(--base-G)">G</span> ≡ <span style="color:var(--base-C)">C</span> <small style="color:var(--text-secondary)">(3 H-bonds)</small></div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="rule-chip"><span style="color:var(--base-U)">RNA U</span> → <span style="color:var(--base-A)">cDNA A</span> <small style="color:var(--text-secondary)">(2 H-bonds)</small></div>
+          <div class="rule-chip"><span style="color:var(--base-A)">RNA A</span> → <span style="color:var(--base-T)">cDNA T</span> <small style="color:var(--text-secondary)">(2 H-bonds)</small></div>
+          <div class="rule-chip"><span style="color:var(--base-G)">G</span> ≡ <span style="color:var(--base-C)">C</span> <small style="color:var(--text-secondary)">(3 H-bonds)</small></div>
+        `;
+      }
+    }
+
+    function renderNucleotidePad() {
+      const pad = document.getElementById('nucleotidePad');
+      const tip = document.getElementById('keyboardTip');
+      const chem = state.activeChemistry;
+      const isRna = chem === 'rna';
+
+      pad.className = `pad-grid ${isRna ? 'rna-mode' : ''}`;
+
+      const buttons = [
+        { base: 'A', label: 'Adenine',  hint: chem === 'rev' ? 'Pairs w/ U' : 'Pairs w/ T' },
+        { base: 'T', label: 'Thymine',  hint: isRna ? 'DNA Only' : 'Pairs w/ A', disabled: isRna },
+        { base: 'G', label: 'Guanine',  hint: 'Pairs w/ C' },
+        { base: 'C', label: 'Cytosine', hint: 'Pairs w/ G' }
+      ];
+
+      if (isRna) {
+        buttons.push({ base: 'U', label: 'Uracil', hint: 'Pairs w/ A' });
+      }
+
+      pad.innerHTML = '';
+      buttons.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = `nuc-btn btn-${item.base}`;
+        btn.disabled = !!item.disabled;
+        btn.innerHTML = `
+          <span class="kbd-key">${item.base}</span>
+          <span class="big-letter">${item.base}</span>
+          <span class="base-name">${item.label}</span>
+          <span class="pair-hint">${item.hint}</span>
+        `;
+        btn.addEventListener('click', () => handleBaseInput(item.base));
+        pad.appendChild(btn);
+      });
+
+      tip.innerHTML = isRna
+        ? `Keyboard Shortcuts: Press <kbd>A</kbd> <kbd>U</kbd> <kbd>G</kbd> <kbd>C</kbd> to transcribe RNA • <kbd>←</kbd> <kbd>→</kbd> to move slot`
+        : `Keyboard Shortcuts: Press <kbd>A</kbd> <kbd>T</kbd> <kbd>G</kbd> <kbd>C</kbd> to pair DNA • <kbd>←</kbd> <kbd>→</kbd> to move slot`;
+    }
+
+    function renderLadder(justCompletedIdx = -1) {
+      const track = document.getElementById('ladderTrack');
+      let topEnd = "3' DNA";
+      let botEnd = "5' DNA";
+      if (state.mode === 'campaign') {
+        const cfg = CAMPAIGN_LEVELS[state.currentLevelNum - 1];
+        topEnd = cfg.topLabel;
+        botEnd = cfg.botLabel;
+      } else if (state.activeChemistry === 'rna') {
+        topEnd = "3' DNA";
+        botEnd = "5' mRNA";
+      }
+
+      track.innerHTML = `
+        <div class="strand-end-labels">
+          <span>${topEnd}</span>
+          <span style="color:var(--accent-cyan); font-size:0.62rem;">H-Bonds</span>
+          <span>${botEnd}</span>
+        </div>
+      `;
+
+      let totalBlanks = 0;
+      let filledBlanks = 0;
+
+      state.chain.forEach((slot, idx) => {
+        const isPaired = slot.topBase !== null && slot.botBase !== null;
+        if (slot.answer !== null) {
+          totalBlanks++;
+          if (isPaired) filledBlanks++;
+        }
+
+        const isCurrent = idx === state.activeIndex && !isPaired;
+        const knownBase = slot.topBase || slot.botBase;
+        const hCount = getHydrogenBondCount(knownBase, slot.answer || (slot.topBase === 'G' || slot.topBase === 'C' ? 'G' : 'A'));
+
+        const col = document.createElement('div');
+        col.className = 'base-pair-col';
+
+        const topBackbone = document.createElement('div');
+        topBackbone.className = 'backbone-top';
+
+        const topTile = buildStrandTile(slot.topBase, slot.missingSide === 'top', isCurrent, idx, justCompletedIdx);
+
+        const rung = document.createElement('div');
+        rung.className = `hbond-rung ${isPaired ? 'bonded' : ''} ${hCount === 3 ? 'triple' : ''}`;
+        for (let b = 0; b < hCount; b++) {
+          const line = document.createElement('div');
+          line.className = 'hbond-line';
+          rung.appendChild(line);
+        }
+        const tag = document.createElement('span');
+        tag.className = 'hbond-tag';
+        tag.textContent = `${hCount}H`;
+        rung.appendChild(tag);
+
+        const botTile = buildStrandTile(slot.botBase, slot.missingSide === 'bot', isCurrent, idx, justCompletedIdx);
+
+        const botBackbone = document.createElement('div');
+        botBackbone.className = 'backbone-bottom';
+
+        col.appendChild(topBackbone);
+        col.appendChild(topTile);
+        col.appendChild(rung);
+        col.appendChild(botTile);
+        col.appendChild(botBackbone);
+        track.appendChild(col);
+      });
+
+      const rightLabels = document.createElement('div');
+      rightLabels.className = 'strand-end-labels';
+      rightLabels.style.textAlign = 'left';
+      rightLabels.style.paddingLeft = '0.35rem';
+      rightLabels.innerHTML = `
+        <span>${topEnd.startsWith("3'") ? "5'" : "3'"}</span>
+        <span></span>
+        <span>${botEnd.startsWith("5'") ? "3'" : "5'"}</span>
+      `;
+      track.appendChild(rightLabels);
+
+      document.getElementById('chainProgressText').textContent =
+        `${filledBlanks} / ${totalBlanks} Paired`;
+
+      requestAnimationFrame(() => {
+        const activeEl = track.querySelector('.active-slot');
+        if (activeEl) {
+          activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      });
+    }
+
+    function buildStrandTile(baseVal, wasBlank, isCurrent, idx, justCompletedIdx) {
+      const tile = document.createElement('div');
+      if (wasBlank) tile.id = `slot-tile-${idx}`;
+
+      if (baseVal !== null) {
+        const popCls = wasBlank && idx === justCompletedIdx ? 'snap-in' : '';
+        tile.className = `nuc-box ${wasBlank ? 'slot-box' : ''} base-${baseVal} ${popCls}`;
+        tile.innerHTML = `${baseVal}<small>${wasBlank ? BASE_INFO[baseVal].name.slice(0, 3) : idx + 1}</small>`;
+      } else {
+        tile.className = `nuc-box slot-box empty-slot ${isCurrent ? 'active-slot' : ''}`;
+        tile.innerHTML = `?<small>Pair</small>`;
+        tile.title = 'Tap to select this blank slot';
+        tile.addEventListener('click', () => {
+          if (state.locked) return;
+          state.activeIndex = idx;
+          renderLadder();
+        });
+      }
+      return tile;
+    }
+
+    function updateHUD() {
+      document.getElementById('hudScore').textContent = state.score;
+      document.getElementById('hudCombo').textContent = `${getComboMultiplier()}x`;
+
+      const lvlEl = document.getElementById('hudLevel');
+      const lblEl = document.getElementById('hudDynamicLabel');
+      const valEl = document.getElementById('hudDynamicVal');
+
+      if (state.mode === 'campaign') {
+        const cfg = CAMPAIGN_LEVELS[state.currentLevelNum - 1];
+        lvlEl.textContent = `${state.currentLevelNum}/12`;
+        if (cfg.timeLimit > 0) {
+          lblEl.textContent = 'Timer';
+          valEl.textContent = `${state.timeLeft}s`;
+          valEl.style.color = state.timeLeft <= 10 ? 'var(--accent-danger)' : 'var(--accent-gold)';
+        } else {
+          lblEl.textContent = 'Cleared';
+          valEl.textContent = `${state.completedLevels.size}/12`;
+          valEl.style.color = 'var(--accent-cyan)';
+        }
+      } else if (state.mode === 'speed') {
+        lvlEl.textContent = 'Rush';
+        lblEl.textContent = 'Time';
+        valEl.textContent = `${state.timeLeft}s`;
+        valEl.style.color = state.timeLeft <= 10 ? 'var(--accent-danger)' : 'var(--accent-gold)';
+      } else {
+        lvlEl.textContent = 'Repair';
+        lblEl.textContent = 'Lives';
+        valEl.textContent = '❤️'.repeat(Math.max(0, state.lives)) || '0';
+        valEl.style.color = 'var(--accent-danger)';
+      }
+    }
+
+    function setFeedback(message, type = 'neutral') {
+      const bar = document.getElementById('feedbackBar');
+      bar.textContent = message;
+      bar.className = `feedback-bar ${type === 'ok' ? 'success' : type === 'err' ? 'error' : ''}`;
+    }
+
+    /* ==========================================================================
+       5. CORE GAMEPLAY: BASE INPUT, VALIDATION & LEVEL COMPLETION
+       ========================================================================== */
+    function handleBaseInput(chosenBase) {
+      if (state.locked) return;
+      if (state.activeChemistry === 'rna' && chosenBase === 'T') {
+        setFeedback('In mRNA Transcription, Uracil (U) replaces Thymine (T)!', 'err');
+        sfx.playThud();
+        return;
+      }
+
+      const idx = state.activeIndex;
+      if (idx < 0 || idx >= state.chain.length) return;
+      const slot = state.chain[idx];
+      if (slot.topBase !== null && slot.botBase !== null) return;
+
+      state.totalAttempts++;
+      state.levelAttempts++;
+
+      const partnerBase = slot.missingSide === 'bot' ? slot.topBase : slot.botBase;
+
+      if (chosenBase === slot.answer) {
+        state.correctAttempts++;
+        state.levelCorrect++;
+        state.streak++;
+        const mult = getComboMultiplier();
+        const pts = 25 * mult;
+        state.score += pts;
+
+        if (slot.missingSide === 'bot') slot.botBase = chosenBase;
+        else slot.topBase = chosenBase;
+
+        sfx.playPluck(state.streak);
+        const hb = getHydrogenBondCount(partnerBase, chosenBase);
+        setFeedback(
+          `Paired! ${BASE_INFO[partnerBase].name} (${partnerBase}) ↔ ${BASE_INFO[chosenBase].name} (${chosenBase}) via ${hb} H-bonds (+${pts})`,
+          'ok'
+        );
+
+        const nextEmpty = findNextEmptySlot(idx);
+        state.activeIndex = nextEmpty;
+        updateHUD();
+        renderLadder(idx);
+
+        if (nextEmpty === -1) {
+          handleChainCompleted();
+        }
+      } else {
+        state.streak = 0;
+        sfx.playThud();
+
+        const tileEl = document.getElementById(`slot-tile-${idx}`);
+        if (tileEl) {
+          tileEl.classList.remove('shake-err');
+          void tileEl.offsetWidth;
+          tileEl.classList.add('shake-err');
+        }
+
+        const expectedName = BASE_INFO[slot.answer].name;
+        const partnerName = BASE_INFO[partnerBase].name;
+        const hb = getHydrogenBondCount(partnerBase, slot.answer);
+        setFeedback(
+          `Mismatch! ${partnerName} (${partnerBase}) pairs with ${expectedName} (${slot.answer}) via ${hb} H-bonds, not ${BASE_INFO[chosenBase].name} (${chosenBase}).`,
+          'err'
+        );
+
+        if (state.mode === 'survival') {
+          state.lives--;
+          updateHUD();
+          if (state.lives <= 0) {
+            endQuickSession(
+              'DNA Strand Unrepaired!',
+              'You ran out of repair lives. Review the base-pairing rules and try again!'
+            );
+          }
+        } else {
+          updateHUD();
+        }
+      }
+    }
+
+    function findNextEmptySlot(fromIdx) {
+      for (let i = fromIdx + 1; i < state.chain.length; i++) {
+        if (state.chain[i].topBase === null || state.chain[i].botBase === null) return i;
+      }
+      for (let i = 0; i < fromIdx; i++) {
+        if (state.chain[i].topBase === null || state.chain[i].botBase === null) return i;
+      }
+      return -1;
+    }
+
+    function moveActiveSlot(dir) {
+      if (state.locked) return;
+      const len = state.chain.length;
+      for (let step = 1; step <= len; step++) {
+        const candidate = (state.activeIndex + dir * step + len) % len;
+        const item = state.chain[candidate];
+        if (item.topBase === null || item.botBase === null) {
+          state.activeIndex = candidate;
+          renderLadder();
+          return;
+        }
+      }
+    }
+
+    function handleChainCompleted() {
+      state.locked = true;
+      state.chainsCompleted++;
+      const streakBonus = 100 * getComboMultiplier();
+      state.score += streakBonus;
+      sfx.playChord();
+
+      if (state.mode === 'campaign') {
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        const cfg = CAMPAIGN_LEVELS[state.currentLevelNum - 1];
+        state.completedLevels.add(cfg.num);
+        renderLevelStrip();
+        updateHUD();
+
+        const elapsedSec = Math.max(1, Math.round((Date.now() - state.levelStartTime) / 1000));
+        const lvlAcc = state.levelAttempts > 0
+          ? Math.round((state.levelCorrect / state.levelAttempts) * 100)
+          : 100;
+
+        setTimeout(() => {
+          openCampaignVictoryModal(cfg, lvlAcc, elapsedSec, streakBonus);
+        }, 480);
+      } else {
+        updateHUD();
+        setFeedback(`Helix Complete! +${streakBonus} Chain Bonus! Synthesizing next strand...`, 'ok');
+        setTimeout(() => {
+          if (state.mode === 'speed' && state.timeLeft <= 0) return;
+          if (state.mode === 'survival' && state.lives <= 0) return;
+          buildChainForCurrentState();
+          updateArenaHeader();
+          renderLadder();
+          setFeedback('New strand ready! Pair the complementary bases.', 'neutral');
+        }, 800);
+      }
+    }
+
+    /* ==========================================================================
+       6. CAMPAIGN LEVEL LOADING & QUICK MODE INITIALIZATION
+       ========================================================================== */
+    function clearActiveTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function loadCampaignLevel(lvlNum) {
+      clearActiveTimer();
+      document.getElementById('endModal').classList.remove('open');
+      document.getElementById('levelModal').classList.remove('open');
+
+      state.mode = 'campaign';
+      state.currentLevelNum = Math.max(1, Math.min(12, lvlNum));
+      state.levelAttempts = 0;
+      state.levelCorrect = 0;
+      state.levelStartTime = Date.now();
+
+      const cfg = CAMPAIGN_LEVELS[state.currentLevelNum - 1];
+      state.timeLeft = cfg.timeLimit;
+
+      document.querySelectorAll('.mode-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.mode === 'campaign');
+      });
+      document.getElementById('quickModeStrandToggle').style.display = 'none';
+
+      buildChainForCurrentState();
+      renderLevelStrip();
+      renderRulesBanner();
+      renderNucleotidePad();
+      updateArenaHeader();
+      updateHUD();
+      renderLadder();
+      setFeedback(`Ready for ${cfg.title}! Bond all ${cfg.blanks} missing nucleotide slots.`, 'neutral');
+
+      if (cfg.timeLimit > 0) {
+        state.timerId = setInterval(() => {
+          state.timeLeft--;
+          updateHUD();
+          if (state.timeLeft <= 0) {
+            clearActiveTimer();
+            sfx.playThud();
+            endQuickSession(
+              `Time Expired on ${cfg.title}!`,
+              'The replication fork stalled before the sequence was completed. Retry this level to beat the clock!'
+            );
+          }
+        }, 1000);
+      }
+    }
+
+    function startQuickMode(modeName) {
+      clearActiveTimer();
+      document.getElementById('endModal').classList.remove('open');
+      document.getElementById('levelModal').classList.remove('open');
+
+      state.mode = modeName;
+      state.score = 0;
+      state.streak = 0;
+      state.chainsCompleted = 0;
+      state.totalAttempts = 0;
+      state.correctAttempts = 0;
+      state.timeLeft = 60;
+      state.lives = 3;
+
+      document.getElementById('quickModeStrandToggle').style.display = 'flex';
+      renderLevelStrip();
+      buildChainForCurrentState();
+      renderRulesBanner();
+      renderNucleotidePad();
+      updateArenaHeader();
+      updateHUD();
+      renderLadder();
+      setFeedback('Pair each glowing complementary slot as fast as you can!', 'neutral');
+
+      if (modeName === 'speed') {
+        state.timerId = setInterval(() => {
+          state.timeLeft--;
+          updateHUD();
+          if (state.timeLeft <= 0) {
+            clearActiveTimer();
+            endQuickSession(
+              'Time Up — Speed Rush Complete!',
+              `You synthesized ${state.chainsCompleted} complete nucleic acid chains in 60 seconds!`
+            );
+          }
+        }, 1000);
+      }
+    }
+
+    function updateArenaHeader() {
+      const titleEl = document.getElementById('arenaTitle');
+      const badgeEl = document.getElementById('arenaMotifBadge');
+      const subEl = document.getElementById('arenaSubtitle');
+
+      if (state.mode === 'campaign') {
+        const cfg = CAMPAIGN_LEVELS[state.currentLevelNum - 1];
+        titleEl.textContent = cfg.title;
+        subEl.textContent = cfg.subtitle;
+        if (cfg.chemistry === 'dna') badgeEl.textContent = cfg.dualStrand ? 'Dual-Strand DNA' : 'DNA Replication';
+        else if (cfg.chemistry === 'rna') badgeEl.textContent = 'mRNA Transcription';
+        else badgeEl.textContent = 'Reverse Transcription (cDNA)';
+      } else if (state.mode === 'speed') {
+        titleEl.textContent = `Speed Rush — Chain #${state.chainsCompleted + 1}`;
+        badgeEl.textContent = state.quickStrandMode === 'dna' ? 'DNA Replication' : 'mRNA Transcription';
+        subEl.textContent = 'Race the 60-second clock and build up to a 5x combo multiplier!';
+      } else {
+        titleEl.textContent = `3-Lives DNA Repair — Chain #${state.chainsCompleted + 1}`;
+        badgeEl.textContent = state.quickStrandMode === 'dna' ? 'DNA Repair' : 'RNA Repair';
+        subEl.textContent = 'Repair damaged strands without making 3 base-pairing mistakes.';
+      }
+    }
+
+    /* ==========================================================================
+       7. MODALS (LEVEL COMPLETION CELEBRATION & 12-LEVEL SELECTOR)
+       ========================================================================== */
+    function openCampaignVictoryModal(cfg, lvlAcc, elapsedSec, streakBonus) {
+      const isLast = cfg.num === 12;
+      document.getElementById('modalHeading').textContent = isLast
+        ? '🏆 Master Genome Completed!'
+        : `✨ ${cfg.title} Complete!`;
+      document.getElementById('modalSubtext').textContent = isLast
+        ? 'Congratulations! You mastered all 12 molecular genetics levels of Helix Match.'
+        : 'All hydrogen bonds stabilized! Review your synthesis telemetry below.';
+
+      document.getElementById('modalStat1Lbl').textContent = 'Accuracy';
+      document.getElementById('modalStat1Val').textContent = `${lvlAcc}%`;
+      document.getElementById('modalStat2Lbl').textContent = 'Time Taken';
+      document.getElementById('modalStat2Val').textContent = `${elapsedSec}s`;
+      document.getElementById('modalStat3Lbl').textContent = 'Streak Bonus';
+      document.getElementById('modalStat3Val').textContent = `+${streakBonus}`;
+
+      const triviaEl = document.getElementById('modalTriviaBox');
+      triviaEl.style.display = 'block';
+      triviaEl.innerHTML = `<strong>🧬 Molecular Biology Note:</strong> ${cfg.trivia}`;
+
+      const nextBtn = document.getElementById('btnPlayAgain');
+      nextBtn.textContent = isLast ? 'Replay Level 1 →' : `Next: Level ${cfg.num + 1} →`;
+      nextBtn.onclick = () => loadCampaignLevel(isLast ? 1 : cfg.num + 1);
+
+      document.getElementById('endModal').classList.add('open');
+    }
+
+    function endQuickSession(heading, subtext) {
+      state.locked = true;
+      const acc = state.totalAttempts > 0
+        ? Math.round((state.correctAttempts / state.totalAttempts) * 100)
+        : 100;
+
+      document.getElementById('modalHeading').textContent = heading;
+      document.getElementById('modalSubtext').textContent = subtext;
+      document.getElementById('modalStat1Lbl').textContent = 'Final Score';
+      document.getElementById('modalStat1Val').textContent = state.score;
+      document.getElementById('modalStat2Lbl').textContent = 'Chains Solved';
+      document.getElementById('modalStat2Val').textContent = state.chainsCompleted;
+      document.getElementById('modalStat3Lbl').textContent = 'Accuracy';
+      document.getElementById('modalStat3Val').textContent = `${acc}%`;
+
+      document.getElementById('modalTriviaBox').style.display = 'none';
+
+      const nextBtn = document.getElementById('btnPlayAgain');
+      nextBtn.textContent = 'Try Again ↻';
+      nextBtn.onclick = () => {
+        if (state.mode === 'campaign') loadCampaignLevel(state.currentLevelNum);
+        else startQuickMode(state.mode);
+      };
+
+      document.getElementById('endModal').classList.add('open');
+    }
+
+    function openLevelSelectorModal() {
+      const grid = document.getElementById('levelGridModal');
+      grid.innerHTML = '';
+
+      CAMPAIGN_LEVELS.forEach(lvl => {
+        const isDone = state.completedLevels.has(lvl.num);
+        const isCur = state.mode === 'campaign' && state.currentLevelNum === lvl.num;
+        const chemTag = lvl.chemistry === 'dna'
+          ? (lvl.dualStrand ? 'Dual-Strand DNA' : 'DNA')
+          : (lvl.chemistry === 'rna' ? 'mRNA' : 'cDNA');
+
+        const card = document.createElement('button');
+        card.className = `level-card-btn ${isDone ? 'done' : ''} ${isCur ? 'active-lvl' : ''}`;
+        card.innerHTML = `
+          <div class="lc-top">
+            <span>STAGE ${lvl.num} • ${chemTag}</span>
+            <span>${isDone ? '✓ CLEARED' : (lvl.timeLimit ? `⏱ ${lvl.timeLimit}s` : `${lvl.length} nt`)}</span>
+          </div>
+          <div class="lc-title">${lvl.title.replace(/^Level \d+:\s*/, '')}</div>
+          <div class="lc-meta">${lvl.length} bases • ${lvl.blanks} blanks</div>
+        `;
+        card.addEventListener('click', () => loadCampaignLevel(lvl.num));
+        grid.appendChild(card);
+      });
+
+      document.getElementById('levelModal').classList.add('open');
+    }
+
+    /* ==========================================================================
+       8. EVENT LISTENERS (MOUSE, TOUCH & KEYBOARD)
+       ========================================================================== */
+    function bindControls() {
+      document.querySelectorAll('.mode-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          const m = tab.dataset.mode;
+          if (m === 'campaign') loadCampaignLevel(state.currentLevelNum);
+          else startQuickMode(m);
+        });
+      });
+
+      document.getElementById('optDna').addEventListener('click', () => {
+        if (state.quickStrandMode === 'dna') return;
+        state.quickStrandMode = 'dna';
+        document.getElementById('optDna').classList.add('active');
+        document.getElementById('optRna').classList.remove('active');
+        startQuickMode(state.mode);
+      });
+
+      document.getElementById('optRna').addEventListener('click', () => {
+        if (state.quickStrandMode === 'rna') return;
+        state.quickStrandMode = 'rna';
+        document.getElementById('optRna').classList.add('active');
+        document.getElementById('optDna').classList.remove('active');
+        startQuickMode(state.mode);
+      });
+
+      document.getElementById('btnOpenLevels').addEventListener('click', openLevelSelectorModal);
+      document.getElementById('btnModalLevels').addEventListener('click', () => {
+        document.getElementById('endModal').classList.remove('open');
+        openLevelSelectorModal();
+      });
+      document.getElementById('btnCloseLevels').addEventListener('click', () => {
+        document.getElementById('levelModal').classList.remove('open');
+      });
+
+      document.getElementById('btnSound').addEventListener('click', e => {
+        sfx.enabled = !sfx.enabled;
+        e.target.textContent = sfx.enabled ? '🔊' : '🔇';
+      });
+
+      document.getElementById('btnRestart').addEventListener('click', () => {
+        if (state.mode === 'campaign') loadCampaignLevel(state.currentLevelNum);
+        else startQuickMode(state.mode);
+      });
+
+      window.addEventListener('keydown', e => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const key = e.key.toUpperCase();
+        if (['A', 'T', 'G', 'C', 'U'].includes(key)) {
+          e.preventDefault();
+          handleBaseInput(key);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          moveActiveSlot(1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          moveActiveSlot(-1);
+        }
+      });
+    }
+
+    /* ==========================================================================
+       9. AMBIENT ROTATING DOUBLE-HELIX CANVAS BACKGROUND & BOOTSTRAP
+       ========================================================================== */
+    const bgCanvas = document.getElementById('bgHelixCanvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    let helixPhase = 0;
+
+    function resizeBgCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      bgCanvas.width = window.innerWidth * dpr;
+      bgCanvas.height = window.innerHeight * dpr;
+      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawAmbientHelix() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      bgCtx.clearRect(0, 0, w, h);
+
+      const centerY = h * 0.52;
+      const amplitude = Math.min(95, h * 0.16);
+      const spacing = 36;
+      const count = Math.ceil(w / spacing) + 4;
+
+      for (let i = -2; i < count; i++) {
+        const x = i * spacing;
+        const angle = i * 0.34 + helixPhase;
+        const sinVal = Math.sin(angle);
+        const cosVal = Math.cos(angle);
+
+        const y1 = centerY + sinVal * amplitude;
+        const y2 = centerY - sinVal * amplitude;
+
+        bgCtx.beginPath();
+        bgCtx.moveTo(x, y1);
+        bgCtx.lineTo(x, y2);
+        bgCtx.strokeStyle = `rgba(56, 189, 248, ${0.06 + Math.abs(cosVal) * 0.08})`;
+        bgCtx.lineWidth = 1.5;
+        bgCtx.stroke();
+
+        bgCtx.beginPath();
+        bgCtx.arc(x, y1, 3.2 + cosVal * 1.4, 0, Math.PI * 2);
+        bgCtx.fillStyle = 'rgba(16, 185, 129, 0.28)';
+        bgCtx.fill();
+
+        bgCtx.beginPath();
+        bgCtx.arc(x, y2, 3.2 - cosVal * 1.4, 0, Math.PI * 2);
+        bgCtx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+        bgCtx.fill();
+      }
+    }
+
+    function startBackgroundLoop() {
+      resizeBgCanvas();
+      window.addEventListener('resize', resizeBgCanvas);
+      function animate() {
+        helixPhase += 0.012;
+        drawAmbientHelix();
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    window.onload = function () {
+      bindControls();
+      loadCampaignLevel(1);
+      startBackgroundLoop();
+    };
+  </script>
+</body>
+</html>
